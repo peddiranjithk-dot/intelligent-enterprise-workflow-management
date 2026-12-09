@@ -1,0 +1,46 @@
+{% macro request_table(rows, show_requester=True) %}
+{% if rows %}
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr>
+      <th>#</th><th>Title</th><th>Category</th>
+      {% if show_requester %}<th>Requester</th>{% endif %}
+      <th>Priority</th><th>Status</th><th>With</th><th>SLA</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td>{{ r.id }}</td>
+      <td><a href="{{ url_for('request_detail', rid=r.id) }}">{{ r.title }}</a></td>
+      <td>{{ r.category }}</td>
+      {% if show_requester %}<td>{{ r.requester_name }}</td>{% endif %}
+      <td><span class="badge p-{{ r.priority|lower }}">{{ r.priority }}</span></td>
+      <td><span class="badge s-{{ r.status|lower }}">{{ r.status }}</span></td>
+      <td>{{ r.approver_name or '—' }}</td>
+      <td class="{{ 'overdue' if r.overdue else 'muted' }}">{{ r.due_text or '—' }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">Nothing here yet.</p>
+{% endif %}
+{% endmacro %}
+
+{% macro bars(data, order=None) %}
+{% set keys = order or data.keys()|list %}
+{% set peak = (data.values()|list + [1])|max %}
+<div class="bars">
+  {% for k in keys %}
+    {% set v = data.get(k, 0) %}
+    <div class="bar-row">
+      <span class="bar-label">{{ k }}</span>
+      <span class="bar-track"><span class="bar-fill" style="width: {{ (v / peak * 100)|round(0) }}%"></span></span>
+      <span class="bar-val">{{ v }}</span>
+    </div>
+  {% endfor %}
+</div>
+{% endmacro %}

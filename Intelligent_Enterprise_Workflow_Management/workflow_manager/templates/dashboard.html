@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import request_table, bars %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Welcome, {{ user.name.split()[0] }}</h1>
+
+<section class="stat-grid">
+  {% for s in STATUSES %}
+    <div class="card stat"><span class="stat-num">{{ counts[s] }}</span><span class="muted">My {{ s|lower }}</span></div>
+  {% endfor %}
+</section>
+
+{% if user.role in ('manager', 'admin') %}
+<section class="card">
+  <h2>Needs your approval <span class="count">{{ queue|length }}</span></h2>
+  <p class="muted small">Sorted by priority score, then by SLA deadline.</p>
+  {{ request_table(queue) }}
+</section>
+
+{% if stats %}
+<section class="card">
+  <h2>Organisation analytics</h2>
+  <div class="stat-grid">
+    <div class="stat"><span class="stat-num">{{ stats.total }}</span><span class="muted">Total requests</span></div>
+    <div class="stat"><span class="stat-num">{{ stats.pending }}</span><span class="muted">Pending</span></div>
+    <div class="stat"><span class="stat-num {{ 'overdue' if stats.overdue }}">{{ stats.overdue }}</span><span class="muted">Overdue</span></div>
+    <div class="stat"><span class="stat-num">{{ (stats.sla_met_pct ~ '%') if stats.sla_met_pct is not none else '—' }}</span><span class="muted">SLA met</span></div>
+    <div class="stat"><span class="stat-num">{{ (stats.avg_resolution_hours ~ 'h') if stats.avg_resolution_hours is not none else '—' }}</span><span class="muted">Avg resolution</span></div>
+  </div>
+  <div class="grid-3">
+    <div><h3>By priority</h3>{{ bars(stats.by_priority, ['Critical', 'High', 'Medium', 'Low']) }}</div>
+    <div><h3>By category</h3>{{ bars(stats.by_category) }}</div>
+    <div><h3>By status</h3>{{ bars(stats.by_status, ['Pending', 'Approved', 'Rejected', 'Cancelled']) }}</div>
+  </div>
+</section>
+{% endif %}
+{% endif %}
+
+<section class="card">
+  <div class="row-between">
+    <h2>My recent requests</h2>
+    <a class="btn small" href="{{ url_for('new_request') }}">+ New request</a>
+  </div>
+  {{ request_table(mine, show_requester=False) }}
+</section>
+{% endblock %}

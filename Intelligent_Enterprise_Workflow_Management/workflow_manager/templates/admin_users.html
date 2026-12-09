@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<h1>User management</h1>
+<section class="card">
+  <p class="muted small">Approvers are chosen by role: same department first, then fewest pending items.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Department</th><th>Pending</th><th></th></tr></thead>
+    <tbody>
+    {% for u in users %}
+      <tr>
+        <td>
+          <form method="post" id="uf-{{ u.id }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="user_id" value="{{ u.id }}">
+          </form>
+          {{ u.name }}
+        </td>
+        <td class="muted">{{ u.email }}</td>
+        <td>
+          <select name="role" form="uf-{{ u.id }}">
+            {% for r in roles %}<option {{ 'selected' if u.role == r }}>{{ r }}</option>{% endfor %}
+          </select>
+        </td>
+        <td>
+          <select name="department" form="uf-{{ u.id }}">
+            {% for d in departments %}<option {{ 'selected' if u.department == d }}>{{ d }}</option>{% endfor %}
+          </select>
+        </td>
+        <td>{{ u.load if u.role != 'employee' else '—' }}</td>
+        <td><button class="btn small" type="submit" form="uf-{{ u.id }}">Save</button></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

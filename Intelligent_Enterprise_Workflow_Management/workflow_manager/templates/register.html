@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block content %}
+<div class="auth-card card">
+  <h1>Create account</h1>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Full name <input name="name" value="{{ form.get('name', '') }}" required></label>
+    <label>Email <input type="email" name="email" value="{{ form.get('email', '') }}" required></label>
+    <label>Department
+      <select name="department" required>
+        {% for d in departments %}
+          <option {{ 'selected' if form.get('department') == d }}>{{ d }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Password <input type="password" name="password" minlength="6" required></label>
+    <button class="btn" type="submit">Register</button>
+  </form>
+  <p class="muted small">Already registered? <a href="{{ url_for('login') }}">Sign in</a></p>
+</div>
+{% endblock %}

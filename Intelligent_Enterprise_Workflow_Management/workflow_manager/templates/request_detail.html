@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Request #{{ r.id }}{% endblock %}
+{% block content %}
+<div class="row-between">
+  <h1>#{{ r.id }} · {{ r.title }}</h1>
+  <a class="muted" href="{{ url_for('requests_list') }}">← All requests</a>
+</div>
+
+<section class="card">
+  <div class="meta">
+    <span class="badge s-{{ r.status|lower }}">{{ r.status }}</span>
+    <span class="badge p-{{ r.priority|lower }}">{{ r.priority }} · {{ r.score }}/100</span>
+    <span>{{ r.category }}</span>
+    {% if r.amount %}<span>Amount: {{ '{:,.2f}'.format(r.amount) }}</span>{% endif %}
+    <span class="muted">By {{ r.requester_name }} ({{ r.requester_department }}) · {{ r.created_at }}</span>
+    {% if r.due_text %}<span class="{{ 'overdue' if r.overdue else 'muted' }}">{{ r.due_text }}</span>{% endif %}
+  </div>
+
+  {% if r.description %}<p class="desc">{{ r.description }}</p>{% endif %}
+
+  <h3>Approval route</h3>
+  {% if r.route_list %}
+  <ol class="stages">
+    {% for role in r.route_list %}
+      {% set i = loop.index0 %}
+      {% if r.status == 'Approved' or (r.status == 'Pending' and i < r.stage) %}{% set cls = 'done' %}
+      {% elif r.status == 'Pending' and i == r.stage %}{% set cls = 'current' %}
+      {% elif r.status == 'Rejected' and i == r.stage %}{% set cls = 'rejected' %}
+      {% else %}{% set cls = '' %}{% endif %}
+      <li class="{{ cls }}">{{ role|title }}{% if cls == 'current' and r.approver_name %}<small>{{ r.approver_name }}</small>{% endif %}</li>
+    {% endfor %}
+  </ol>
+  {% else %}
+    <p class="muted">No approval needed (auto-approved).</p>
+  {% endif %}
+
+  <details>
+    <summary>Why this priority?</summary>
+    <ul class="reasons">{% for t in r.reasons_list %}<li>{{ t }}</li>{% endfor %}</ul>
+  </details>
+</section>
+
+{% if can_act %}
+<section class="card">
+  <h2>Your decision</h2>
+  <form method="post" action="{{ url_for('request_action', rid=r.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Comment <small class="muted">(required when rejecting)</small>
+      <textarea name="comment" rows="3" maxlength="1000"></textarea>
+    </label>
+    <div class="actions">
+      <button class="btn success" name="action" value="approve" type="submit">Approve</button>
+      <button class="btn danger" name="action" value="reject" type="submit">Reject</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Activity</h2>
+  <ul class="timeline">
+    {% for h in history %}
+    <li>
+      <div><b>{{ h.action|title }}</b> <span class="muted">· {{ h.actor_name or 'System' }} · {{ h.created_at }}</span></div>
+      {% if h.comment %}<div class="comment">{{ h.comment }}</div>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+
+  <form method="post" action="{{ url_for('request_action', rid=r.id) }}" class="comment-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="comment">
+    <textarea name="comment" rows="2" maxlength="1000" placeholder="Add a comment…"></textarea>
+    <div class="actions">
+      <button class="btn small" type="submit">Comment</button>
+    </div>
+  </form>
+  {% if can_cancel %}
+  <form method="post" action="{{ url_for('request_action', rid=r.id) }}" class="inline" onsubmit="return confirm('Cancel this request?');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="cancel">
+    <button class="btn small danger-outline" type="submit">Cancel request</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

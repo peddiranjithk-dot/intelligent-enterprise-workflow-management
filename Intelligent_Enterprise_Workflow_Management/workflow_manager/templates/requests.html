@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import request_table %}
+{% block title %}Requests{% endblock %}
+{% block content %}
+<div class="row-between">
+  <h1>{{ 'All requests' if user.role != 'employee' else 'My requests' }}</h1>
+  <a class="btn small" href="{{ url_for('new_request') }}">+ New request</a>
+</div>
+
+<form method="get" class="card filters">
+  <input name="q" placeholder="Search title or description" value="{{ filters.q }}">
+  <select name="status">
+    <option value="">Any status</option>
+    {% for s in STATUSES %}<option {{ 'selected' if filters.status == s }}>{{ s }}</option>{% endfor %}
+  </select>
+  <select name="category">
+    <option value="">Any category</option>
+    {% for c in CATEGORIES %}<option {{ 'selected' if filters.category == c }}>{{ c }}</option>{% endfor %}
+  </select>
+  <button class="btn small" type="submit">Filter</button>
+  <a class="muted small" href="{{ url_for('requests_list') }}">Reset</a>
+</form>
+
+<section class="card">
+  {{ request_table(rows, show_requester=(user.role != 'employee')) }}
+</section>
+{% endblock %}

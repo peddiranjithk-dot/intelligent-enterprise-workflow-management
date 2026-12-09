@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}New request{% endblock %}
+{% block content %}
+<h1>New request</h1>
+<div class="grid-2">
+  <form method="post" class="card" id="req-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Title
+      <input name="title" maxlength="150" value="{{ form.get('title', '') }}" required>
+    </label>
+    <label>Category
+      <select name="category" required>
+        {% for c in CATEGORIES %}<option {{ 'selected' if form.get('category') == c }}>{{ c }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Amount (optional, for purchases and costs)
+      <input name="amount" type="number" min="0" step="0.01" value="{{ form.get('amount', '') }}">
+    </label>
+    <label>Description
+      <textarea name="description" rows="6" maxlength="2000">{{ form.get('description', '') }}</textarea>
+    </label>
+    <button class="btn" type="submit">Submit request</button>
+  </form>
+
+  <aside class="card" id="preview-card">
+    <h2>Smart routing preview</h2>
+    <p class="muted small">Updates as you type. This is what the workflow engine will do with your request.</p>
+    <div id="preview"><p class="muted">Fill in the form to see the predicted priority and approval route.</p></div>
+  </aside>
+</div>
+
+<script>
+(function () {
+  var form = document.getElementById('req-form');
+  var box = document.getElementById('preview');
+  var timer = null;
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function render(d) {
+    box.replaceChildren();
+    var head = el('p');
+    head.appendChild(el('span', 'badge p-' + d.priority.toLowerCase(), d.priority));
+    head.appendChild(document.createTextNode(' score ' + d.score + '/100 · SLA ' + d.sla_hours + 'h'));
+    box.appendChild(head);
+
+    var route = d.route.length ? d.route.join(' → ') : 'Auto-approved';
+    var r = el('p'); r.appendChild(el('b', null, 'Approval route: ')); r.appendChild(document.createTextNode(route));
+    box.appendChild(r);
+
+    var ul = el('ul', 'reasons');
+    d.reasons.forEach(function (t) { ul.appendChild(el('li', null, t)); });
+    box.appendChild(ul);
+  }
+
+  function update() {
+    var p = new URLSearchParams({
+      title: form.title.value, description: form.description.value,
+      category: form.category.value, amount: form.amount.value || 0
+    });
+    fetch({{ url_for('api_analyze')|tojson }} + '?' + p.toString(), {credentials: 'same-origin'})
+      .then(function (res) { return res.json(); }).then(render).catch(function () {});
+  }
+
+  form.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(update, 250); });
+  update();
+})();
+</script>
+{% endblock %}

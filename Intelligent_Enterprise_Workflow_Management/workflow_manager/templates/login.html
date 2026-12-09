@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="auth-card card">
+  <h1>Flow<span class="accent">Desk</span></h1>
+  <p class="muted">Intelligent Enterprise Workflow Management</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Email <input type="email" name="email" required autofocus></label>
+    <label>Password <input type="password" name="password" required></label>
+    <button class="btn" type="submit">Sign in</button>
+  </form>
+  <p class="muted small">No account? <a href="{{ url_for('register') }}">Register</a></p>
+  <details class="demo">
+    <summary>Demo accounts</summary>
+    <ul>
+      <li><b>Admin</b> admin@example.com / admin123</li>
+      <li><b>Manager (Eng)</b> manager.eng@example.com / manager123</li>
+      <li><b>Manager (Sales)</b> manager.sales@example.com / manager123</li>
+      <li><b>Employee</b> employee1@example.com / employee123</li>
+    </ul>
+  </details>
+</div>
+{% endblock %}
